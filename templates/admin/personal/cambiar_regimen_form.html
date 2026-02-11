@@ -1,0 +1,153 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+    .action-form-container {
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 30px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .action-form-container h2 {
+        color: #a855f7;
+        margin-bottom: 20px;
+        font-size: 24px;
+        border-bottom: 2px solid #a855f7;
+        padding-bottom: 10px;
+    }
+    .trabajadores-list {
+        background: #f9fafb;
+        padding: 15px;
+        border-radius: 6px;
+        margin: 20px 0;
+        border-left: 4px solid #a855f7;
+    }
+    .trabajadores-list h3 {
+        color: #4b5563;
+        font-size: 14px;
+        margin-bottom: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .trabajadores-list ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .trabajadores-list li {
+        padding: 8px 0;
+        border-bottom: 1px solid #e5e7eb;
+        color: #374151;
+    }
+    .trabajadores-list li:last-child {
+        border-bottom: none;
+    }
+    .form-row {
+        margin-bottom: 20px;
+    }
+    .form-row label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #374151;
+    }
+    .form-row input,
+    .form-row select {
+        width: 100%;
+        padding: 10px;
+        border: 2px solid #e5e7eb;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+    .form-row input:focus,
+    .form-row select:focus {
+        outline: none;
+        border-color: #a855f7;
+        box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.1);
+    }
+    .submit-row {
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px solid #e5e7eb;
+        display: flex;
+        gap: 10px;
+    }
+    .submit-row input[type="submit"] {
+        background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
+        color: white;
+        padding: 12px 24px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .submit-row input[type="submit"]:hover {
+        background: linear-gradient(135deg, #9333ea 0%, #7e22ce 100%);
+        box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+    }
+    .submit-row a {
+        background: #f3f4f6;
+        color: #374151;
+        padding: 12px 24px;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+    .submit-row a:hover {
+        background: #e5e7eb;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="action-form-container">
+    <h2>{{ title }}</h2>
+
+    <div class="trabajadores-list">
+        <h3>Trabajadores seleccionados ({{ trabajadores.count }})</h3>
+        <ul>
+            {% for trabajador in trabajadores %}
+            <li>
+                <strong>{{ trabajador.nombre_completo }}</strong> -
+                {{ trabajador.cargo_actual }} -
+                Régimen actual: {{ trabajador.regimen_actual }}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% for field in form %}
+        <div class="form-row">
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}
+            <small style="color: #6b7280;">{{ field.help_text }}</small>
+            {% endif %}
+            {% if field.errors %}
+            <div style="color: #dc2626; font-size: 14px; margin-top: 5px;">
+                {{ field.errors }}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        <div class="submit-row">
+            <input type="submit" name="apply" value="Aplicar Cambios">
+            <a href="{% url 'admin:personal_trabajador_changelist' %}">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

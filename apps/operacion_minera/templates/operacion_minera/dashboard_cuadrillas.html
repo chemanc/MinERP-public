@@ -1,0 +1,185 @@
+{% extends "admin/base_site.html" %}
+
+{% block title %}Dashboard Cuadrillas - MinERP{% endblock %}
+
+{% block extrastyle %}
+<style>
+    .dashboard-container {
+        padding: 20px;
+    }
+    .cuadrilla-card {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .cuadrilla-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #eee;
+    }
+    .cuadrilla-title {
+        font-size: 20px;
+        font-weight: bold;
+        color: #333;
+    }
+    .badge {
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    .badge-success {
+        background: #28a745;
+        color: white;
+    }
+    .badge-warning {
+        background: #ffc107;
+        color: #333;
+    }
+    .badge-danger {
+        background: #dc3545;
+        color: white;
+    }
+    .composicion-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 15px;
+        margin-bottom: 15px;
+    }
+    .integrante {
+        padding: 10px;
+        background: #f8f9fa;
+        border-radius: 4px;
+    }
+    .integrante-titulo {
+        font-size: 12px;
+        color: #666;
+        margin-bottom: 4px;
+    }
+    .integrante-nombre {
+        font-weight: bold;
+        color: #333;
+    }
+    .faltante {
+        color: #dc3545;
+        font-style: italic;
+    }
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-top: 1px solid #eee;
+    }
+    @media (max-width: 768px) {
+        .composicion-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h1>Dashboard de Cuadrillas</h1>
+    <p style="color: #666; margin-bottom: 30px;">Composición y estado de todas las cuadrillas activas</p>
+
+    {% for data in cuadrillas_data %}
+    <div class="cuadrilla-card">
+        <div class="cuadrilla-header">
+            <div>
+                <div class="cuadrilla-title">{{ data.cuadrilla.codigo }} - {{ data.cuadrilla.nombre }}</div>
+                <div style="color: #666; font-size: 14px; margin-top: 4px;">
+                    Turno: {{ data.cuadrilla.get_turno_actual_display }}
+                </div>
+            </div>
+            <div>
+                {% if data.composicion.completa %}
+                    <span class="badge badge-success">✓ Completa</span>
+                {% else %}
+                    <span class="badge badge-danger">✗ Incompleta</span>
+                {% endif %}
+
+                {% if data.dias_en_turno >= 10 %}
+                    <span class="badge badge-danger">Debe Rotar</span>
+                {% elif data.dias_en_turno >= 7 %}
+                    <span class="badge badge-warning">Próximo a Rotar</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="composicion-grid">
+            <div class="integrante">
+                <div class="integrante-titulo">Perforista</div>
+                {% if data.composicion.perforista %}
+                    <div class="integrante-nombre">{{ data.composicion.perforista.trabajador.nombre_completo }}</div>
+                {% else %}
+                    <div class="faltante">FALTA</div>
+                {% endif %}
+            </div>
+
+            <div class="integrante">
+                <div class="integrante-titulo">Ayudante</div>
+                {% if data.composicion.ayudante %}
+                    <div class="integrante-nombre">{{ data.composicion.ayudante.trabajador.nombre_completo }}</div>
+                {% else %}
+                    <div class="faltante">FALTA</div>
+                {% endif %}
+            </div>
+
+            <div class="integrante">
+                <div class="integrante-titulo">Peón 1</div>
+                {% if data.composicion.peones|length >= 1 %}
+                    <div class="integrante-nombre">{{ data.composicion.peones.0.trabajador.nombre_completo }}</div>
+                {% else %}
+                    <div class="faltante">FALTA</div>
+                {% endif %}
+            </div>
+
+            <div class="integrante">
+                <div class="integrante-titulo">Peón 2</div>
+                {% if data.composicion.peones|length >= 2 %}
+                    <div class="integrante-nombre">{{ data.composicion.peones.1.trabajador.nombre_completo }}</div>
+                {% else %}
+                    <div class="faltante">FALTA</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="info-row">
+            <span><strong>Frente Actual:</strong></span>
+            <span>
+                {% if data.frente_actual %}
+                    {{ data.frente_actual.codigo }} - {{ data.frente_actual.nombre }}
+                {% else %}
+                    <em style="color: #999;">Sin asignación</em>
+                {% endif %}
+            </span>
+        </div>
+
+        <div class="info-row">
+            <span><strong>Días en Turno Actual:</strong></span>
+            <span>
+                {% if data.dias_en_turno >= 10 %}
+                    <strong style="color: #dc3545;">{{ data.dias_en_turno }} días (debe rotar)</strong>
+                {% elif data.dias_en_turno >= 7 %}
+                    <strong style="color: #ffc107;">{{ data.dias_en_turno }} días</strong>
+                {% else %}
+                    {{ data.dias_en_turno }} días
+                {% endif %}
+            </span>
+        </div>
+    </div>
+    {% empty %}
+    <div class="cuadrilla-card">
+        <p style="text-align: center; color: #999; padding: 40px 0;">
+            No hay cuadrillas activas registradas
+        </p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

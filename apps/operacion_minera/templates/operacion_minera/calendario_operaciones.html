@@ -1,0 +1,440 @@
+{% extends "admin/base_site.html" %}
+
+{% block title %}Calendario de Operaciones - MinERP{% endblock %}
+
+{% block extrastyle %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+<style>
+    .calendario-container {
+        padding: 20px;
+    }
+
+    .calendario-header {
+        margin-bottom: 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .calendario-title {
+        font-size: 24px;
+        font-weight: bold;
+        color: #333;
+    }
+
+    .calendario-controls {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+    }
+
+    .btn-calendar {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        background: #417690;
+        color: white;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background 0.3s;
+    }
+
+    .btn-calendar:hover {
+        background: #335a6f;
+    }
+
+    .btn-calendar.secondary {
+        background: #6c757d;
+    }
+
+    .btn-calendar.secondary:hover {
+        background: #5a6268;
+    }
+
+    #calendar {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .fc {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    .fc-toolbar-title {
+        color: #417690;
+        font-weight: bold;
+    }
+
+    .fc-button {
+        background-color: #417690 !important;
+        border-color: #417690 !important;
+    }
+
+    .fc-button:hover {
+        background-color: #335a6f !important;
+        border-color: #335a6f !important;
+    }
+
+    .fc-button-active {
+        background-color: #28a745 !important;
+        border-color: #28a745 !important;
+    }
+
+    .fc-daygrid-event {
+        cursor: pointer;
+        padding: 2px 4px;
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .fc-daygrid-event:hover {
+        opacity: 0.85;
+    }
+
+    .legend {
+        margin-top: 20px;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 4px;
+    }
+
+    .legend-title {
+        font-weight: bold;
+        margin-bottom: 10px;
+        color: #333;
+    }
+
+    .legend-items {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .legend-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+    }
+
+    .stats-panel {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+    }
+
+    .stat-item {
+        padding: 10px;
+        background: #f8f9fa;
+        border-radius: 4px;
+        text-align: center;
+    }
+
+    .stat-label {
+        font-size: 12px;
+        color: #666;
+        margin-bottom: 4px;
+    }
+
+    .stat-value {
+        font-size: 20px;
+        font-weight: bold;
+        color: #417690;
+    }
+
+    .modal-operacion {
+        display: none;
+        position: fixed;
+        z-index: 10000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.5);
+    }
+
+    .modal-content {
+        background-color: white;
+        margin: 5% auto;
+        padding: 30px;
+        border-radius: 8px;
+        width: 90%;
+        max-width: 600px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #eee;
+    }
+
+    .modal-title {
+        font-size: 20px;
+        font-weight: bold;
+        color: #333;
+    }
+
+    .close-modal {
+        font-size: 30px;
+        font-weight: bold;
+        color: #999;
+        cursor: pointer;
+        background: none;
+        border: none;
+    }
+
+    .close-modal:hover {
+        color: #333;
+    }
+
+    .modal-body {
+        line-height: 1.8;
+    }
+
+    .modal-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #eee;
+    }
+
+    .modal-label {
+        font-weight: bold;
+        color: #666;
+    }
+
+    .modal-value {
+        color: #333;
+    }
+
+    .badge-incidente {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    .badge-si {
+        background: #dc3545;
+        color: white;
+    }
+
+    .badge-no {
+        background: #28a745;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block extrahead %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="calendario-container">
+    <div class="calendario-header">
+        <div>
+            <div class="calendario-title">Calendario de Operaciones Diarias</div>
+            <p style="color: #666; margin-top: 8px;">
+                Todas las operaciones mineras registradas por día
+            </p>
+        </div>
+        <div class="calendario-controls">
+            <button class="btn-calendar" onclick="window.location.href='{% url 'operacion_minera:timeline_cuadrillas' %}'">
+                Ver Timeline de Cuadrillas
+            </button>
+            <button class="btn-calendar secondary" onclick="window.location.href='{% url 'operacion_minera:dashboard' %}'">
+                Volver a Dashboard
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-panel">
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-label">Vista</div>
+                <div class="stat-value">Mensual</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Modo</div>
+                <div class="stat-value">Operaciones</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="calendar"></div>
+
+    <div class="legend">
+        <div class="legend-title">Leyenda</div>
+        <div class="legend-items">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #28a745;"></div>
+                <span>Sin Incidentes</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #dc3545;"></div>
+                <span>Con Incidentes</span>
+            </div>
+        </div>
+        <p style="margin-top: 10px; color: #666; font-size: 13px;">
+            <strong>Nota:</strong> Haz clic en una operación para ver sus detalles completos.
+            Cada operación muestra: Cuadrilla | Frente | Veta | Toneladas Mineral
+        </p>
+    </div>
+</div>
+
+<!-- Modal para detalles de operación -->
+<div id="modalOperacion" class="modal-operacion">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title">Detalles de Operación</div>
+            <button class="close-modal" onclick="cerrarModal()">&times;</button>
+        </div>
+        <div class="modal-body" id="modalBody">
+            <!-- Contenido dinámico -->
+        </div>
+        <div style="margin-top: 20px; text-align: right;">
+            <button class="btn-calendar" onclick="irAOperacion()">Ver en Admin</button>
+            <button class="btn-calendar secondary" onclick="cerrarModal()">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let operacionSeleccionada = null;
+
+function cerrarModal() {
+    document.getElementById('modalOperacion').style.display = 'none';
+}
+
+function irAOperacion() {
+    if (operacionSeleccionada) {
+        window.location.href = `/admin/operacion_minera/operaciondiaria/${operacionSeleccionada}/change/`;
+    }
+}
+
+// Cerrar modal al hacer clic fuera
+window.onclick = function(event) {
+    const modal = document.getElementById('modalOperacion');
+    if (event.target == modal) {
+        cerrarModal();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const calendarEl = document.getElementById('calendar');
+
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        locale: 'es',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,listMonth'
+        },
+        buttonText: {
+            today: 'Hoy',
+            month: 'Mes',
+            week: 'Semana',
+            list: 'Lista'
+        },
+        height: 'auto',
+        events: {
+            url: '{% url "operacion_minera:api_eventos_operaciones" %}',
+            method: 'GET',
+            failure: function() {
+                alert('Error al cargar las operaciones del calendario');
+            }
+        },
+        eventClick: function(info) {
+            const props = info.event.extendedProps;
+            operacionSeleccionada = props.operacion_id;
+
+            const modalBody = document.getElementById('modalBody');
+
+            const incidenteBadge = props.hubo_incidentes
+                ? '<span class="badge-incidente badge-si">⚠ SÍ</span>'
+                : '<span class="badge-incidente badge-no">✓ NO</span>';
+
+            modalBody.innerHTML = `
+                <div class="modal-row">
+                    <span class="modal-label">Fecha:</span>
+                    <span class="modal-value">${info.event.start.toLocaleDateString('es-PE')}</span>
+                </div>
+                <div class="modal-row">
+                    <span class="modal-label">Turno:</span>
+                    <span class="modal-value">${props.turno}</span>
+                </div>
+                <div class="modal-row">
+                    <span class="modal-label">Cuadrilla:</span>
+                    <span class="modal-value">${props.cuadrilla}</span>
+                </div>
+                <div class="modal-row">
+                    <span class="modal-label">Frente:</span>
+                    <span class="modal-value">${props.frente}</span>
+                </div>
+                <div class="modal-row">
+                    <span class="modal-label">Veta:</span>
+                    <span class="modal-value">${props.veta}</span>
+                </div>
+                <div style="margin: 20px 0; padding: 15px; background: #f8f9fa; border-radius: 4px;">
+                    <div style="font-weight: bold; margin-bottom: 10px; color: #417690;">Producción</div>
+                    <div class="modal-row">
+                        <span class="modal-label">Mineral:</span>
+                        <span class="modal-value" style="color: #28a745; font-weight: bold;">${props.mineral.toFixed(2)} TN</span>
+                    </div>
+                    <div class="modal-row">
+                        <span class="modal-label">Desmonte:</span>
+                        <span class="modal-value">${props.desmonte.toFixed(2)} TN</span>
+                    </div>
+                    <div class="modal-row">
+                        <span class="modal-label">Avance:</span>
+                        <span class="modal-value">${props.avance.toFixed(2)} m</span>
+                    </div>
+                </div>
+                <div class="modal-row">
+                    <span class="modal-label">Incidentes:</span>
+                    <span class="modal-value">${incidenteBadge}</span>
+                </div>
+            `;
+
+            document.getElementById('modalOperacion').style.display = 'block';
+        },
+        eventDidMount: function(info) {
+            const props = info.event.extendedProps;
+            info.el.title = `${props.cuadrilla} | ${props.frente} | ${props.veta} | ${props.mineral.toFixed(1)} TN mineral`;
+        },
+        loading: function(isLoading) {
+            if (isLoading) {
+                console.log('Cargando operaciones...');
+            } else {
+                console.log('Operaciones cargadas correctamente');
+            }
+        }
+    });
+
+    calendar.render();
+});
+</script>
+{% endblock %}

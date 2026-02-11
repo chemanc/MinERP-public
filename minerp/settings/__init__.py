@@ -1,0 +1,3 @@
+"""
+Configuraciones de MinERP
+"""

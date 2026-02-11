@@ -1,0 +1,65 @@
+# ====================================================================
+# .htaccess para MinERP en cPanel con Passenger
+# ====================================================================
+#
+# INSTRUCCIONES:
+# 1. Copiar este archivo a .htaccess en el servidor
+# 2. Reemplazar las rutas con las correctas de tu servidor
+# 3. NUNCA subir .htaccess a Git (ya está en .gitignore)
+#
+# ====================================================================
+
+# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION
+# Esta sección es generada automáticamente por cPanel
+PassengerAppRoot "/home/USUARIO/__apps__/minerp"
+PassengerBaseURI "/"
+PassengerPython "/home/USUARIO/virtualenv/__apps__/minerp/3.11/bin/python"
+
+# Passenger configuración
+PassengerEnabled on
+PassengerAppRoot /home/USUARIO/__apps__/minerp
+PassengerPython /home/USUARIO/virtualenv/__apps__/minerp/3.11/bin/python
+
+# ====================================================================
+# IMPORTANTE: Servir archivos estáticos directamente
+# ====================================================================
+# Django en producción (DEBUG=False) NO sirve archivos estáticos.
+# Apache debe servir /static/ y /media/ directamente sin pasar por Django.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Servir archivos estáticos desde staticfiles/
+    # URL: /static/admin/css/base.css
+    # Archivo: staticfiles/admin/css/base.css
+    RewriteCond %{REQUEST_URI} ^/static/
+    RewriteRule ^static/(.*)$ staticfiles/$1 [L]
+
+    # Servir archivos media desde media/
+    # URL: /media/documento.pdf
+    # Archivo: media/documento.pdf
+    RewriteCond %{REQUEST_URI} ^/media/
+    RewriteRule ^media/(.*)$ media/$1 [L]
+
+    # Todo lo demás va a Django (Passenger WSGI)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^(.*)$ /passenger_wsgi.py/$1 [QSA,PT,L]
+</IfModule>
+
+# ====================================================================
+# Seguridad: Proteger archivos sensibles
+# ====================================================================
+<FilesMatch "^(\.env|\.git|db\.sqlite3|passenger_wsgi\.py)">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# ====================================================================
+# NOTAS:
+# ====================================================================
+# - Este archivo es específico de cada servidor
+# - NO subir a Git por seguridad
+# - Después de modificar, reiniciar Python App en cPanel
+# - Si no funciona, verificar logs en cPanel → Metrics → Errors
+# ====================================================================

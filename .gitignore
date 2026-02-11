@@ -1,0 +1,86 @@
+# Entorno virtual
+venv_minerp/
+
+# Variables de entorno
+.env
+.env.local
+.env.production
+.env.staging
+
+# Base de datos local
+db.sqlite3
+
+# Archivos compilados de Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Distribución / empaquetado
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Archivos de Django
+*.log
+local_settings.py
+
+# Archivos de medios
+media/
+private_media/
+
+# Archivos estáticos recolectados
+staticfiles/
+static/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Sistema operativo
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Backups
+*.bak
+*.backup
+*.sql
+backups/
+
+# Scripts y configuraciones específicas del servidor (usar .example)
+backup.sh
+passenger_wsgi.py
+.htaccess
+
+# Claude Code
+.claude/
+
+# Passenger (cPanel)
+tmp/
+passenger.*.pid
+passenger.*.log

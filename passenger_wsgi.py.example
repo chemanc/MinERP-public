@@ -1,0 +1,87 @@
+"""
+Passenger WSGI file para cPanel Python App - PLANTILLA
+
+Este archivo es utilizado por Passenger (cPanel) para servir la aplicación Django.
+
+INSTRUCCIONES:
+1. Copiar este archivo como passenger_wsgi.py en el servidor
+2. Ajustar las rutas según tu configuración de cPanel
+3. NO modificar a menos que sepas lo que haces
+
+cPanel busca específicamente un archivo llamado "passenger_wsgi.py" en la raíz del proyecto.
+"""
+
+import sys
+import os
+
+# ====================================================================
+# CONFIGURACIÓN DE RUTAS - AJUSTAR SEGÚN TU SERVIDOR
+# ====================================================================
+
+# Ruta al intérprete Python del virtualenv
+# Formato típico: /home/USUARIO/virtualenv/RUTA_APP/VERSION/bin/python
+# Ejemplo: /home/usuario/virtualenv/aplicacion/3.11/bin/python
+INTERP = os.path.expanduser("~/virtualenv/aplicacion/3.11/bin/python")
+
+if sys.executable != INTERP:
+    os.execl(INTERP, INTERP, *sys.argv)
+
+# Directorio base del proyecto (usualmente el directorio actual)
+cwd = os.getcwd()
+sys.path.insert(0, cwd)
+
+# ====================================================================
+# CONFIGURACIÓN DE DJANGO
+# ====================================================================
+
+# Configurar Django settings para producción
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'minerp.settings.production')
+
+# ====================================================================
+# WSGI APPLICATION
+# ====================================================================
+
+from django.core.wsgi import get_wsgi_application
+application = get_wsgi_application()
+
+# ====================================================================
+# LOGGING PARA DEBUGGING (opcional)
+# ====================================================================
+
+# Si tienes problemas, descomenta estas líneas para ver errores detallados:
+# import logging
+# logging.basicConfig(
+#     level=logging.DEBUG,
+#     filename=os.path.expanduser('~/logs/passenger.log'),
+#     format='%(asctime)s %(levelname)s: %(message)s'
+# )
+# logging.info('Passenger WSGI iniciado correctamente')
+
+# ====================================================================
+# NOTAS DE CONFIGURACIÓN PARA cPanel
+# ====================================================================
+
+# 1. RUTAS COMUNES EN cPanel:
+#    - Proyecto: /home/USUARIO/NOMBRE_APP/
+#    - Virtualenv: /home/USUARIO/virtualenv/NOMBRE_APP/VERSION/
+#    - Python: /home/USUARIO/virtualenv/NOMBRE_APP/VERSION/bin/python
+#
+# 2. VERIFICAR CONFIGURACIÓN:
+#    - En cPanel → Setup Python App
+#    - Application root: /NOMBRE_APP
+#    - Application URL: /
+#    - Python version: 3.11.x (o la que instalaste)
+#    - Application startup file: passenger_wsgi.py
+#    - Application Entry point: application
+#
+# 3. PERMISOS:
+#    - Este archivo debe tener permisos 644 (rw-r--r--)
+#    - Los directorios deben tener 755 (rwxr-xr-x)
+#
+# 4. VARIABLES DE ENTORNO:
+#    - Se cargan desde .env en la raíz del proyecto
+#    - Asegúrate que .env tenga permisos 600 (rw-------)
+#
+# 5. REINICIAR APLICACIÓN:
+#    - Opción 1: En cPanel → Restart Python App
+#    - Opción 2: touch tmp/restart.txt (Passenger lo detecta)

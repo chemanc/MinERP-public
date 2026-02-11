@@ -1,0 +1,14 @@
+asgiref==3.9.1
+chardet==5.2.0
+diff-match-patch==20241021
+Django==5.2.6
+django-import-export==4.3.4
+django-unfold==0.68.0
+et_xmlfile==2.0.0
+openpyxl==3.1.5
+pillow==11.3.0
+python-decouple==3.8
+reportlab==4.2.5
+sqlparse==0.5.3
+tablib==3.9.0
+tzdata==2025.2

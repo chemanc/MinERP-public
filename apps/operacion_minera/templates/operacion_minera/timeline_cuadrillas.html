@@ -1,0 +1,292 @@
+{% extends "admin/base_site.html" %}
+
+{% block title %}Timeline de Cuadrillas - MinERP{% endblock %}
+
+{% block extrastyle %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+<style>
+    .timeline-container {
+        padding: 20px;
+    }
+
+    .timeline-header {
+        margin-bottom: 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .timeline-title {
+        font-size: 24px;
+        font-weight: bold;
+        color: #333;
+    }
+
+    .timeline-controls {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+    }
+
+    .btn-calendar {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        background: #417690;
+        color: white;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background 0.3s;
+    }
+
+    .btn-calendar:hover {
+        background: #335a6f;
+    }
+
+    .btn-calendar.secondary {
+        background: #6c757d;
+    }
+
+    .btn-calendar.secondary:hover {
+        background: #5a6268;
+    }
+
+    #calendar {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .fc {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    .fc-toolbar-title {
+        color: #417690;
+        font-weight: bold;
+    }
+
+    .fc-button {
+        background-color: #417690 !important;
+        border-color: #417690 !important;
+    }
+
+    .fc-button:hover {
+        background-color: #335a6f !important;
+        border-color: #335a6f !important;
+    }
+
+    .fc-button-active {
+        background-color: #28a745 !important;
+        border-color: #28a745 !important;
+    }
+
+    .info-panel {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+    }
+
+    .info-item {
+        padding: 10px;
+        background: #f8f9fa;
+        border-radius: 4px;
+        border-left: 4px solid #417690;
+    }
+
+    .info-label {
+        font-size: 12px;
+        color: #666;
+        margin-bottom: 4px;
+    }
+
+    .info-value {
+        font-size: 18px;
+        font-weight: bold;
+        color: #333;
+    }
+
+    .legend {
+        margin-top: 20px;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 4px;
+    }
+
+    .legend-title {
+        font-weight: bold;
+        margin-bottom: 10px;
+        color: #333;
+    }
+
+    .legend-items {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .legend-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+    }
+
+    .fc-event {
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+
+    .fc-event:hover {
+        transform: scale(1.05);
+    }
+</style>
+{% endblock %}
+
+{% block extrahead %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="timeline-container">
+    <div class="timeline-header">
+        <div>
+            <div class="timeline-title">Timeline de Cuadrillas</div>
+            <p style="color: #666; margin-top: 8px;">
+                Visualización de asignaciones de cuadrillas a frentes de trabajo
+            </p>
+        </div>
+        <div class="timeline-controls">
+            <button class="btn-calendar" onclick="window.location.href='{% url 'operacion_minera:calendario_operaciones' %}'">
+                Ver Calendario de Operaciones
+            </button>
+            <button class="btn-calendar secondary" onclick="window.location.href='{% url 'operacion_minera:dashboard' %}'">
+                Volver a Dashboard
+            </button>
+        </div>
+    </div>
+
+    <div class="info-panel">
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">Cuadrillas Activas</div>
+                <div class="info-value">{{ cuadrillas.count }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Frentes Activos</div>
+                <div class="info-value">{{ frentes.count }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Vista</div>
+                <div class="info-value">Mensual</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="calendar"></div>
+
+    <div class="legend">
+        <div class="legend-title">Leyenda de Colores</div>
+        <div class="legend-items">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #417690;"></div>
+                <span>Cuadrilla-Frente Asignación</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #28a745;"></div>
+                <span>Operación Normal</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #ffc107;"></div>
+                <span>En Desarrollo</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #dc3545;"></div>
+                <span>Con Incidentes</span>
+            </div>
+        </div>
+        <p style="margin-top: 10px; color: #666; font-size: 13px;">
+            <strong>Nota:</strong> Haz clic en un evento para ver detalles. Los colores se asignan automáticamente a cada combinación cuadrilla-frente.
+        </p>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const calendarEl = document.getElementById('calendar');
+
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        locale: 'es',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,listWeek'
+        },
+        buttonText: {
+            today: 'Hoy',
+            month: 'Mes',
+            week: 'Semana',
+            list: 'Lista'
+        },
+        height: 'auto',
+        events: {
+            url: '{% url "operacion_minera:api_eventos_cuadrillas" %}',
+            method: 'GET',
+            failure: function() {
+                alert('Error al cargar los eventos del calendario');
+            }
+        },
+        eventClick: function(info) {
+            const props = info.event.extendedProps;
+
+            const mensaje = `
+╔════════════════════════════════════════╗
+║     DETALLES DE ASIGNACIÓN            ║
+╚════════════════════════════════════════╝
+
+📋 Cuadrilla: ${props.cuadrilla_codigo} - ${props.cuadrilla_nombre}
+🏗️  Frente: ${props.frente_codigo} - ${props.frente_nombre}
+
+📅 Período:
+   Inicio: ${info.event.start.toLocaleDateString('es-PE')}
+   Fin: ${info.event.end ? info.event.end.toLocaleDateString('es-PE') : 'Actual'}
+
+Haz clic en OK para ver más detalles en el admin.
+            `.trim();
+
+            if (confirm(mensaje)) {
+                window.location.href = `/admin/operacion_minera/frentetrabajo/${props.frente_id}/change/`;
+            }
+        },
+        eventDidMount: function(info) {
+            // Agregar tooltip
+            info.el.title = `${info.event.extendedProps.cuadrilla_codigo} → ${info.event.extendedProps.frente_codigo}`;
+        },
+        loading: function(isLoading) {
+            if (isLoading) {
+                console.log('Cargando eventos...');
+            } else {
+                console.log('Eventos cargados correctamente');
+            }
+        }
+    });
+
+    calendar.render();
+});
+</script>
+{% endblock %}

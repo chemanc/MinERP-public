@@ -1,0 +1,174 @@
+{% extends "admin/base_site.html" %}
+
+{% block title %}Dashboard Frentes - MinERP{% endblock %}
+
+{% block extrastyle %}
+<style>
+    .dashboard-container {
+        padding: 20px;
+    }
+    .frente-card {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .frente-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #eee;
+    }
+    .frente-title {
+        font-size: 20px;
+        font-weight: bold;
+        color: #333;
+    }
+    .badge {
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    .badge-success {
+        background: #28a745;
+        color: white;
+    }
+    .badge-warning {
+        background: #ffc107;
+        color: #333;
+    }
+    .badge-danger {
+        background: #dc3545;
+        color: white;
+    }
+    .badge-info {
+        background: #17a2b8;
+        color: white;
+    }
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-top: 1px solid #eee;
+    }
+    .info-label {
+        color: #666;
+        font-weight: 500;
+    }
+    .info-value {
+        color: #333;
+        font-weight: bold;
+    }
+    .supervisor-box {
+        background: #f8f9fa;
+        padding: 12px;
+        border-radius: 4px;
+        margin-top: 10px;
+    }
+    .sin-supervisor {
+        color: #dc3545;
+        font-style: italic;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h1>Dashboard de Frentes de Trabajo</h1>
+    <p style="color: #666; margin-bottom: 30px;">Estado y supervisión de todos los frentes activos</p>
+
+    {% for data in frentes_data %}
+    <div class="frente-card">
+        <div class="frente-header">
+            <div>
+                <div class="frente-title">{{ data.frente.codigo }} - {{ data.frente.nombre }}</div>
+                <div style="color: #666; font-size: 14px; margin-top: 4px;">
+                    Tipo: {{ data.frente.get_tipo_frente_display }}
+                </div>
+            </div>
+            <div>
+                {% if data.tiene_supervisor %}
+                    <span class="badge badge-success">✓ Con Supervisor</span>
+                {% else %}
+                    <span class="badge badge-danger">✗ Sin Supervisor</span>
+                {% endif %}
+
+                {% if data.frente.tipo_frente == 'GALERIA' %}
+                    <span class="badge badge-info">Galería</span>
+                {% elif data.frente.tipo_frente == 'CRUCERO' %}
+                    <span class="badge badge-warning">Crucero</span>
+                {% elif data.frente.tipo_frente == 'CHIMENEA' %}
+                    <span class="badge badge-info">Chimenea</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Labor:</span>
+            <span class="info-value">
+                {% if data.frente.labor %}
+                    {{ data.frente.labor.codigo }} - {{ data.frente.labor.nombre }}
+                {% else %}
+                    <em style="color: #999;">Sin labor</em>
+                {% endif %}
+            </span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Veta:</span>
+            <span class="info-value">
+                {% if data.frente.veta %}
+                    {{ data.frente.veta.codigo }} - {{ data.frente.veta.nombre }}
+                {% else %}
+                    <em style="color: #999;">Sin veta (Crucero)</em>
+                {% endif %}
+            </span>
+        </div>
+
+        {% if data.frente.frente_padre %}
+        <div class="info-row">
+            <span class="info-label">Frente Padre:</span>
+            <span class="info-value">{{ data.frente.frente_padre.codigo }}</span>
+        </div>
+        {% endif %}
+
+        <div class="info-row">
+            <span class="info-label">Avance Acumulado:</span>
+            <span class="info-value">{{ data.frente.avance_metros_lineales|floatformat:2 }} metros</span>
+        </div>
+
+        <div class="supervisor-box">
+            <strong>Supervisor Actual:</strong>
+            {% if data.supervisor %}
+                <div style="margin-top: 8px;">
+                    <div><strong>{{ data.supervisor.supervisor.nombre_completo }}</strong></div>
+                    <div style="color: #666; font-size: 14px;">
+                        Tipo: {{ data.supervisor.get_tipo_supervision_display }} |
+                        Desde: {{ data.supervisor.fecha_inicio|date:"d/m/Y" }}
+                    </div>
+                    {% if data.supervisor.observaciones %}
+                    <div style="margin-top: 4px; font-size: 13px; color: #666;">
+                        {{ data.supervisor.observaciones }}
+                    </div>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="sin-supervisor" style="margin-top: 8px;">
+                    ⚠ Este frente no tiene supervisor asignado
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="frente-card">
+        <p style="text-align: center; color: #999; padding: 40px 0;">
+            No hay frentes activos registrados
+        </p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

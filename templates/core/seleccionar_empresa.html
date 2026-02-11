@@ -1,0 +1,320 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seleccionar Empresa - MinERP</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            font-size: 28px;
+            color: #2d3748;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 30px;
+        }
+
+        .user-info {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .user-info p {
+            color: #4a5568;
+            font-size: 14px;
+        }
+
+        .user-info strong {
+            color: #2d3748;
+        }
+
+        .search-box {
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .empresas-list {
+            max-height: 400px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            margin-bottom: 20px;
+            padding-right: 5px;  /* Espacio para el translateX hover */
+        }
+
+        .empresa-item {
+            background: #f7fafc;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .empresa-item:hover {
+            background: #edf2f7;
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .empresa-color {
+            width: 12px;
+            height: 40px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .empresa-info {
+            flex: 1;
+        }
+
+        .empresa-nombre {
+            font-weight: 600;
+            color: #2d3748;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .empresa-ruc {
+            font-size: 13px;
+            color: #718096;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px 20px;
+            color: #a0aec0;
+        }
+
+        .btn-logout {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background: #e2e8f0;
+            color: #4a5568;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: background 0.3s ease;
+        }
+
+        .btn-logout:hover {
+            background: #cbd5e0;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: white;
+            font-size: 13px;
+        }
+
+        /* Scrollbar personalizado */
+        .empresas-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .empresas-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .empresas-list::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 10px;
+        }
+
+        .empresas-list::-webkit-scrollbar-thumb:hover {
+            background: #a0aec0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>✓ Checkout - Seleccionar Empresa</h1>
+            <p class="subtitle">Selecciona la empresa para trabajar (determina todos los registros)</p>
+
+            <div class="user-info">
+                <p>Usuario: <strong>{{ user.username }}</strong></p>
+                <p>{{ empresas|length }} empresa{{ empresas|length|pluralize }} disponible{{ empresas|length|pluralize }}</p>
+            </div>
+
+            {% if mostrar_buscador %}
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="🔍 Buscar empresa..." autocomplete="off">
+            </div>
+            {% endif %}
+
+            <div class="empresas-list" id="empresasList">
+                {% if es_superuser %}
+                <!-- Opción especial para Superadmin: TODAS LAS EMPRESAS -->
+                <div class="empresa-item" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: 2px solid #667eea;" data-empresa-id="todas" data-nombre="todas las empresas" onclick="seleccionarEmpresa('todas')">
+                    <div class="empresa-color" style="background-color: #ffffff;"></div>
+                    <div class="empresa-info" style="color: white;">
+                        <div class="empresa-nombre" style="color: white; font-weight: 700;">🌐 TODAS LAS EMPRESAS</div>
+                        <div class="empresa-ruc" style="color: #e2e8f0;">Modo Superadmin</div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% for empresa in empresas %}
+                <div class="empresa-item" data-empresa-id="{{ empresa.id }}" data-nombre="{{ empresa.nombre_comercial|lower }}" onclick="seleccionarEmpresa({{ empresa.id }})">
+                    <div class="empresa-color" style="background-color: {{ empresa.color_principal }}"></div>
+                    <div class="empresa-info">
+                        <div class="empresa-nombre">{{ empresa.nombre_comercial }}</div>
+                        {% if empresa.ruc %}
+                        <div class="empresa-ruc">RUC: {{ empresa.ruc }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+
+                <div id="noResults" class="no-results" style="display: none;">
+                    <p>No se encontraron empresas con ese nombre</p>
+                </div>
+            </div>
+
+            <a href="{% url 'admin:logout' %}" class="btn-logout">Cerrar Sesión</a>
+        </div>
+
+        <div class="footer">
+            <p>MinERP © 2025</p>
+        </div>
+    </div>
+
+    <script>
+        // Seleccionar empresa
+        function seleccionarEmpresa(empresaId) {
+            // Crear form y enviarlo
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = window.location.href;
+
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = 'csrfmiddlewaretoken';
+            csrfInput.value = getCookie('csrftoken');
+            form.appendChild(csrfInput);
+
+            const empresaInput = document.createElement('input');
+            empresaInput.type = 'hidden';
+            empresaInput.name = 'empresa_id';
+            empresaInput.value = empresaId;
+            form.appendChild(empresaInput);
+
+            // Incluir página de retorno si existe en URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const nextUrl = urlParams.get('next');
+            if (nextUrl) {
+                const nextInput = document.createElement('input');
+                nextInput.type = 'hidden';
+                nextInput.name = 'next';
+                nextInput.value = nextUrl;
+                form.appendChild(nextInput);
+            }
+
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        // Buscador (si está habilitado)
+        {% if mostrar_buscador %}
+        const searchInput = document.getElementById('searchInput');
+        const empresaItems = document.querySelectorAll('.empresa-item');
+        const noResults = document.getElementById('noResults');
+
+        searchInput.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            let visibleCount = 0;
+
+            empresaItems.forEach(item => {
+                const nombreEmpresa = item.getAttribute('data-nombre');
+                if (nombreEmpresa.includes(searchTerm)) {
+                    item.style.display = 'flex';
+                    visibleCount++;
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+
+            // Mostrar mensaje de "no results" si no hay coincidencias
+            if (visibleCount === 0 && searchTerm !== '') {
+                noResults.style.display = 'block';
+            } else {
+                noResults.style.display = 'none';
+            }
+        });
+        {% endif %}
+
+        // Función helper para obtener cookie CSRF
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,367 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block title %}Dashboard Operaciones - MinERP{% endblock %}
+
+{% block extrastyle %}
+<style>
+    .dashboard-container {
+        padding: 20px;
+    }
+    .kpi-card {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .kpi-title {
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 8px;
+    }
+    .kpi-value {
+        font-size: 32px;
+        font-weight: bold;
+        color: #417690;
+    }
+    .kpi-subtitle {
+        font-size: 12px;
+        color: #999;
+        margin-top: 4px;
+    }
+    .chart-container {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .chart-title {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 20px;
+        color: #333;
+    }
+    .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+    }
+    .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+    @media (max-width: 768px) {
+        .grid-3, .grid-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h1>Dashboard de Operaciones Mineras</h1>
+    <p style="color: #666; margin-bottom: 30px;">Fecha: {{ hoy|date:"d/m/Y" }}</p>
+
+    <!-- KPIs Principales -->
+    <div class="grid-3">
+        <div class="kpi-card">
+            <div class="kpi-title">Producción Hoy</div>
+            <div class="kpi-value">{{ produccion_hoy.mineral|default:0|floatformat:2 }}</div>
+            <div class="kpi-subtitle">TN de mineral</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Avance Hoy</div>
+            <div class="kpi-value">{{ produccion_hoy.avance|default:0|floatformat:2 }}</div>
+            <div class="kpi-subtitle">metros lineales</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Operaciones Registradas</div>
+            <div class="kpi-value">{{ operaciones_hoy }}</div>
+            <div class="kpi-subtitle">{{ operaciones_semana }} esta semana</div>
+        </div>
+    </div>
+
+    <div class="grid-3" style="margin-top: 20px;">
+        <div class="kpi-card">
+            <div class="kpi-title">Producción Semanal</div>
+            <div class="kpi-value">{{ produccion_semanal.mineral|default:0|floatformat:2 }}</div>
+            <div class="kpi-subtitle">TN de mineral (últimos 7 días)</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Producción Mensual</div>
+            <div class="kpi-value">{{ produccion_mensual.mineral|default:0|floatformat:2 }}</div>
+            <div class="kpi-subtitle">TN de mineral (últimos 30 días)</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Ratio Mineral/Desmonte</div>
+            <div class="kpi-value">{{ ratio_mensual|default:0|floatformat:2 }}</div>
+            <div class="kpi-subtitle">últimos 30 días</div>
+        </div>
+    </div>
+
+    <div class="grid-3" style="margin-top: 20px;">
+        <div class="kpi-card">
+            <div class="kpi-title">Cuadrillas Activas</div>
+            <div class="kpi-value">{{ cuadrillas_activas }}</div>
+            <div class="kpi-subtitle">{{ cuadrillas_inactivas }} inactivas</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Frentes Activos</div>
+            <div class="kpi-value">{{ frentes_activos }}</div>
+            <div class="kpi-subtitle">en operación</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Vetas en Explotación</div>
+            <div class="kpi-value">{{ vetas_activas }}</div>
+            <div class="kpi-subtitle">activas</div>
+        </div>
+    </div>
+
+    <!-- Gráficos -->
+    <div class="grid-2" style="margin-top: 40px;">
+        <div class="chart-container">
+            <div class="chart-title">Producción Diaria (Últimos 30 Días)</div>
+            <canvas id="chartProduccionDiaria"></canvas>
+        </div>
+        <div class="chart-container">
+            <div class="chart-title">Top 10 Vetas por Producción</div>
+            <canvas id="chartProduccionVetas"></canvas>
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <div class="chart-container">
+            <div class="chart-title">Top 10 Frentes por Avance</div>
+            <canvas id="chartAvanceFrentes"></canvas>
+        </div>
+        <div class="chart-container">
+            <div class="chart-title">Rendimiento por Cuadrilla (TN/día)</div>
+            <canvas id="chartRendimientoCuadrillas"></canvas>
+        </div>
+    </div>
+
+    {% if leyes_promedio.oro %}
+    <div class="chart-container">
+        <div class="chart-title">Leyes Minerales Promedio (Últimos 30 Días)</div>
+        <canvas id="chartLeyesMinerales"></canvas>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extrahead %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block footer %}
+{{ block.super }}
+<script>
+// Colores consistentes
+const colors = {
+    primary: '#417690',
+    secondary: '#6c757d',
+    success: '#28a745',
+    danger: '#dc3545',
+    warning: '#ffc107',
+    info: '#17a2b8',
+};
+
+// Gráfico de Producción Diaria
+const ctxProduccionDiaria = document.getElementById('chartProduccionDiaria').getContext('2d');
+new Chart(ctxProduccionDiaria, {
+    type: 'line',
+    data: {
+        labels: [
+            {% for item in produccion_diaria %}
+                '{{ item.fecha|date:"d/m" }}',
+            {% endfor %}
+        ],
+        datasets: [{
+            label: 'Mineral (TN)',
+            data: [
+                {% for item in produccion_diaria %}
+                    {{ item.mineral|default:0 }},
+                {% endfor %}
+            ],
+            borderColor: colors.success,
+            backgroundColor: colors.success + '33',
+            tension: 0.4
+        }, {
+            label: 'Desmonte (TN)',
+            data: [
+                {% for item in produccion_diaria %}
+                    {{ item.desmonte|default:0 }},
+                {% endfor %}
+            ],
+            borderColor: colors.secondary,
+            backgroundColor: colors.secondary + '33',
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                display: true,
+                position: 'top'
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+// Gráfico de Producción por Veta
+const ctxProduccionVetas = document.getElementById('chartProduccionVetas').getContext('2d');
+new Chart(ctxProduccionVetas, {
+    type: 'bar',
+    data: {
+        labels: [
+            {% for item in produccion_por_veta %}
+                '{{ item.veta__codigo }}',
+            {% endfor %}
+        ],
+        datasets: [{
+            label: 'Mineral (TN)',
+            data: [
+                {% for item in produccion_por_veta %}
+                    {{ item.total_mineral|default:0 }},
+                {% endfor %}
+            ],
+            backgroundColor: colors.primary
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+// Gráfico de Avance por Frente
+const ctxAvanceFrentes = document.getElementById('chartAvanceFrentes').getContext('2d');
+new Chart(ctxAvanceFrentes, {
+    type: 'bar',
+    data: {
+        labels: [
+            {% for item in avance_por_frente %}
+                '{{ item.frente_trabajo__codigo }}',
+            {% endfor %}
+        ],
+        datasets: [{
+            label: 'Avance (m)',
+            data: [
+                {% for item in avance_por_frente %}
+                    {{ item.total_avance|default:0 }},
+                {% endfor %}
+            ],
+            backgroundColor: colors.info
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+// Gráfico de Rendimiento por Cuadrilla
+const ctxRendimientoCuadrillas = document.getElementById('chartRendimientoCuadrillas').getContext('2d');
+new Chart(ctxRendimientoCuadrillas, {
+    type: 'bar',
+    data: {
+        labels: [
+            {% for item in rendimiento_cuadrillas %}
+                '{{ item.cuadrilla__codigo }}',
+            {% endfor %}
+        ],
+        datasets: [{
+            label: 'TN/día',
+            data: [
+                {% for item in rendimiento_cuadrillas %}
+                    {{ item.tn_por_dia|default:0|floatformat:2 }},
+                {% endfor %}
+            ],
+            backgroundColor: colors.warning
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+{% if leyes_promedio.oro %}
+// Gráfico de Leyes Minerales
+const ctxLeyesMinerales = document.getElementById('chartLeyesMinerales').getContext('2d');
+new Chart(ctxLeyesMinerales, {
+    type: 'bar',
+    data: {
+        labels: ['Au (g/TN)', 'Ag (g/TN)', 'Cu (%)', 'Pb (%)', 'Zn (%)'],
+        datasets: [{
+            label: 'Ley Promedio',
+            data: [
+                {{ leyes_promedio.oro|default:0 }},
+                {{ leyes_promedio.plata|default:0 }},
+                {{ leyes_promedio.cobre|default:0 }},
+                {{ leyes_promedio.plomo|default:0 }},
+                {{ leyes_promedio.zinc|default:0 }}
+            ],
+            backgroundColor: [
+                colors.warning,
+                colors.secondary,
+                colors.danger,
+                colors.info,
+                colors.success
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

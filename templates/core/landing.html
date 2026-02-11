@@ -1,0 +1,171 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MinERP - Sistema de Gestión Minera</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .hero {
+            background: white;
+            border-radius: 20px;
+            padding: 60px 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 48px;
+            color: #2d3748;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            font-size: 20px;
+            color: #718096;
+            margin-bottom: 40px;
+        }
+
+        .benefits {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin: 40px 0;
+            text-align: left;
+        }
+
+        .benefit {
+            background: #f7fafc;
+            padding: 30px;
+            border-radius: 12px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .benefit:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .benefit-icon {
+            font-size: 36px;
+            margin-bottom: 15px;
+        }
+
+        .benefit h3 {
+            font-size: 20px;
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .benefit p {
+            color: #718096;
+            line-height: 1.6;
+        }
+
+        .cta {
+            margin-top: 40px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 16px 48px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 600;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: white;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="hero">
+            <h1>MinERP</h1>
+            <p class="subtitle">Sistema Integral de Gestión Minera</p>
+
+            <div class="benefits">
+                <div class="benefit">
+                    <div class="benefit-icon">👥</div>
+                    <h3>Gestión de Personal</h3>
+                    <p>Control completo de trabajadores, regímenes laborales, pagos y asistencias. Sistema automatizado de cálculo de jornadas y bonificaciones.</p>
+                </div>
+
+                <div class="benefit">
+                    <div class="benefit-icon">💰</div>
+                    <h3>Finanzas Integradas</h3>
+                    <p>Gestión de socios, participaciones, egresos y proveedores. Control tributario y detección automática de sobreprecios.</p>
+                </div>
+
+                <div class="benefit">
+                    <div class="benefit-icon">⛏️</div>
+                    <h3>Operación Minera</h3>
+                    <p>Seguimiento de labores, frentes, vetas y cuadrillas. Registro diario de producción, leyes minerales e incidentes.</p>
+                </div>
+
+                <div class="benefit">
+                    <div class="benefit-icon">📊</div>
+                    <h3>Dashboards Interactivos</h3>
+                    <p>Visualización en tiempo real de KPIs, gráficos de producción y alertas. Reportes PDF y exportación a Excel.</p>
+                </div>
+
+                <div class="benefit">
+                    <div class="benefit-icon">🔒</div>
+                    <h3>Multi-Tenant Seguro</h3>
+                    <p>Gestión de múltiples empresas con separación total de datos. Permisos granulares por usuario y empresa.</p>
+                </div>
+
+                <div class="benefit">
+                    <div class="benefit-icon">🌐</div>
+                    <h3>SaaS Ready</h3>
+                    <p>Arquitectura preparada para servicio multi-empresa. Escalable y optimizado para múltiples organizaciones.</p>
+                </div>
+            </div>
+
+            <div class="cta">
+                <a href="{% url 'admin:index' %}" class="btn">Ir al Panel de Administración →</a>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>MinERP © 2025 - Sistema de Gestión Minera Integral</p>
+        </div>
+    </div>
+</body>
+</html>

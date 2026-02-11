@@ -1,0 +1,206 @@
+{% extends "admin/base_site.html" %}
+
+{% block title %}Dashboard Vetas - MinERP{% endblock %}
+
+{% block extrastyle %}
+<style>
+    .dashboard-container {
+        padding: 20px;
+    }
+    .veta-card {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .veta-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #eee;
+    }
+    .veta-title {
+        font-size: 20px;
+        font-weight: bold;
+        color: #333;
+    }
+    .badge {
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    .badge-success {
+        background: #28a745;
+        color: white;
+    }
+    .badge-warning {
+        background: #ffc107;
+        color: #333;
+    }
+    .badge-info {
+        background: #17a2b8;
+        color: white;
+    }
+    .badge-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-top: 15px;
+    }
+    .stat-box {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 4px;
+        text-align: center;
+    }
+    .stat-label {
+        font-size: 12px;
+        color: #666;
+        margin-bottom: 5px;
+    }
+    .stat-value {
+        font-size: 24px;
+        font-weight: bold;
+        color: #333;
+    }
+    .stat-unit {
+        font-size: 12px;
+        color: #999;
+        margin-left: 4px;
+    }
+    .leyes-container {
+        background: #e8f4f8;
+        padding: 15px;
+        border-radius: 4px;
+        margin-top: 15px;
+    }
+    .leyes-title {
+        font-weight: bold;
+        margin-bottom: 10px;
+        color: #333;
+    }
+    .ley-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 5px 0;
+    }
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-top: 1px solid #eee;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h1>Dashboard de Vetas</h1>
+    <p style="color: #666; margin-bottom: 30px;">Producción y leyes minerales de las últimas 30 días</p>
+
+    {% for data in vetas_data %}
+    <div class="veta-card">
+        <div class="veta-header">
+            <div>
+                <div class="veta-title">{{ data.veta.codigo }} - {{ data.veta.nombre }}</div>
+                <div style="color: #666; font-size: 14px; margin-top: 4px;">
+                    Estado: {{ data.veta.get_estado_display }}
+                </div>
+            </div>
+            <div>
+                {% if data.veta.estado == 'ACTIVA' %}
+                    <span class="badge badge-success">Activa</span>
+                {% elif data.veta.estado == 'EN_EXPLORACION' %}
+                    <span class="badge badge-info">En Exploración</span>
+                {% elif data.veta.estado == 'AGOTADA' %}
+                    <span class="badge badge-secondary">Agotada</span>
+                {% elif data.veta.estado == 'SUSPENDIDA' %}
+                    <span class="badge badge-warning">Suspendida</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="info-row">
+            <span style="font-weight: 500; color: #666;">Frentes Activos:</span>
+            <span style="font-weight: bold; color: #333;">{{ data.frentes_activos }}</span>
+        </div>
+
+        {% if data.veta.potencia_promedio %}
+        <div class="info-row">
+            <span style="font-weight: 500; color: #666;">Potencia Promedio:</span>
+            <span style="font-weight: bold; color: #333;">{{ data.veta.potencia_promedio|floatformat:2 }} m</span>
+        </div>
+        {% endif %}
+
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-label">Producción 30d</div>
+                <div class="stat-value">
+                    {{ data.produccion_30d|floatformat:2 }}
+                    <span class="stat-unit">TM</span>
+                </div>
+            </div>
+
+            {% if data.ley_oro_prom %}
+            <div class="stat-box">
+                <div class="stat-label">Ley Oro Promedio</div>
+                <div class="stat-value">
+                    {{ data.ley_oro_prom|floatformat:2 }}
+                    <span class="stat-unit">g/t</span>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if data.ley_plata_prom %}
+            <div class="stat-box">
+                <div class="stat-label">Ley Plata Promedio</div>
+                <div class="stat-value">
+                    {{ data.ley_plata_prom|floatformat:2 }}
+                    <span class="stat-unit">g/t</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if data.ley_oro_prom or data.ley_plata_prom %}
+        <div class="leyes-container">
+            <div class="leyes-title">📊 Leyes Minerales (Últimos 30 días)</div>
+            {% if data.ley_oro_prom %}
+            <div class="ley-item">
+                <span>Oro (Au):</span>
+                <strong>{{ data.ley_oro_prom|floatformat:3 }} g/t</strong>
+            </div>
+            {% endif %}
+            {% if data.ley_plata_prom %}
+            <div class="ley-item">
+                <span>Plata (Ag):</span>
+                <strong>{{ data.ley_plata_prom|floatformat:3 }} g/t</strong>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if data.veta.descripcion %}
+        <div style="margin-top: 15px; padding: 12px; background: #f8f9fa; border-radius: 4px;">
+            <strong>Descripción:</strong>
+            <p style="margin: 8px 0 0 0; color: #666;">{{ data.veta.descripcion }}</p>
+        </div>
+        {% endif %}
+    </div>
+    {% empty %}
+    <div class="veta-card">
+        <p style="text-align: center; color: #999; padding: 40px 0;">
+            No hay vetas activas o en exploración registradas
+        </p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

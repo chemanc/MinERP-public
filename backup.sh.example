@@ -1,0 +1,180 @@
+#!/bin/bash
+
+# ====================================================================
+# SCRIPT DE BACKUP AUTOMÁTICO PARA MinERP - PLANTILLA
+# ====================================================================
+#
+# Este script realiza backup completo de:
+# - Base de datos MySQL
+# - Archivos media (vouchers, documentos)
+# - Archivos private_media (documentos sensibles)
+#
+# INSTRUCCIONES DE CONFIGURACIÓN:
+# 1. Copia este archivo como backup.sh en el servidor
+# 2. Completa las variables de configuración abajo
+# 3. Dale permisos de ejecución: chmod +x backup.sh
+# 4. Configura en cPanel Cron Jobs:
+#    0 2 * * * /home/USUARIO/__apps__/minerp/backup.sh
+#    (Ejecuta diariamente a las 2 AM)
+#
+# ====================================================================
+
+set -e
+
+# ====================================================================
+# CONFIGURACIÓN - COMPLETAR EN EL SERVIDOR
+# ====================================================================
+
+# Directorios (AJUSTAR según tu servidor)
+PROJECT_DIR="/home/USUARIO/__apps__/minerp"
+BACKUP_DIR="/home/USUARIO/backups/minerp"
+LOGS_DIR="/home/USUARIO/logs"
+
+# Base de datos (COMPLETAR con credenciales reales)
+DB_NAME="nombre_base_datos"
+DB_USER="usuario_base_datos"
+DB_PASSWORD="contraseña_base_datos"
+
+# Retención (días)
+RETENTION_DAYS=30
+
+# Fecha para nombres de archivo
+DATE=$(date +%Y%m%d_%H%M%S)
+DATE_SIMPLE=$(date +%Y-%m-%d)
+
+# ====================================================================
+# PREPARACIÓN
+# ====================================================================
+
+# Crear directorios si no existen
+mkdir -p "$BACKUP_DIR"
+mkdir -p "$LOGS_DIR"
+
+# Archivo de log
+LOG_FILE="$LOGS_DIR/backup_$DATE_SIMPLE.log"
+
+# Función de logging
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" | tee -a "$LOG_FILE"
+}
+
+log "======================================================================"
+log "INICIO DE BACKUP MinERP"
+log "======================================================================"
+
+# ====================================================================
+# 1. BACKUP DE BASE DE DATOS
+# ====================================================================
+
+log "[1/3] Realizando backup de base de datos..."
+
+DB_BACKUP_FILE="$BACKUP_DIR/db_minerp_$DATE.sql"
+
+mysqldump -u "$DB_USER" -p"$DB_PASSWORD" "$DB_NAME" > "$DB_BACKUP_FILE" 2>> "$LOG_FILE"
+
+if [ $? -eq 0 ]; then
+    # Comprimir backup
+    gzip "$DB_BACKUP_FILE"
+    DB_SIZE=$(du -h "$DB_BACKUP_FILE.gz" | cut -f1)
+    log "✓ Backup de BD completado: $DB_SIZE"
+else
+    log "❌ ERROR en backup de base de datos"
+    exit 1
+fi
+
+# ====================================================================
+# 2. BACKUP DE ARCHIVOS MEDIA
+# ====================================================================
+
+log "[2/3] Realizando backup de archivos media..."
+
+MEDIA_BACKUP_FILE="$BACKUP_DIR/media_minerp_$DATE.tar.gz"
+
+if [ -d "$PROJECT_DIR/media" ]; then
+    tar -czf "$MEDIA_BACKUP_FILE" -C "$PROJECT_DIR" media 2>> "$LOG_FILE"
+
+    if [ $? -eq 0 ]; then
+        MEDIA_SIZE=$(du -h "$MEDIA_BACKUP_FILE" | cut -f1)
+        log "✓ Backup de media completado: $MEDIA_SIZE"
+    else
+        log "⚠ Advertencia: Error en backup de media"
+    fi
+else
+    log "⚠ Directorio media no encontrado, saltando..."
+fi
+
+# ====================================================================
+# 3. BACKUP DE ARCHIVOS PRIVATE_MEDIA
+# ====================================================================
+
+log "[3/3] Realizando backup de archivos privados..."
+
+PRIVATE_BACKUP_FILE="$BACKUP_DIR/private_media_minerp_$DATE.tar.gz"
+
+if [ -d "$PROJECT_DIR/private_media" ]; then
+    tar -czf "$PRIVATE_BACKUP_FILE" -C "$PROJECT_DIR" private_media 2>> "$LOG_FILE"
+
+    if [ $? -eq 0 ]; then
+        PRIVATE_SIZE=$(du -h "$PRIVATE_BACKUP_FILE" | cut -f1)
+        log "✓ Backup de archivos privados completado: $PRIVATE_SIZE"
+    else
+        log "⚠ Advertencia: Error en backup de private_media"
+    fi
+else
+    log "⚠ Directorio private_media no encontrado, saltando..."
+fi
+
+# ====================================================================
+# 4. LIMPIEZA DE BACKUPS ANTIGUOS
+# ====================================================================
+
+log "Limpiando backups antiguos (>$RETENTION_DAYS días)..."
+
+# Eliminar backups de BD antiguos
+find "$BACKUP_DIR" -name "db_minerp_*.sql.gz" -mtime +$RETENTION_DAYS -delete 2>> "$LOG_FILE"
+
+# Eliminar backups de media antiguos
+find "$BACKUP_DIR" -name "media_minerp_*.tar.gz" -mtime +$RETENTION_DAYS -delete 2>> "$LOG_FILE"
+
+# Eliminar backups de private_media antiguos
+find "$BACKUP_DIR" -name "private_media_minerp_*.tar.gz" -mtime +$RETENTION_DAYS -delete 2>> "$LOG_FILE"
+
+log "✓ Limpieza completada"
+
+# ====================================================================
+# 5. RESUMEN FINAL
+# ====================================================================
+
+log "======================================================================"
+log "BACKUP COMPLETADO EXITOSAMENTE"
+log "======================================================================"
+
+# Calcular espacio total usado por backups
+TOTAL_BACKUP_SIZE=$(du -sh "$BACKUP_DIR" | cut -f1)
+log "Espacio total usado por backups: $TOTAL_BACKUP_SIZE"
+
+# Listar últimos 5 backups
+log ""
+log "Últimos backups disponibles:"
+ls -lht "$BACKUP_DIR" | head -6 | tail -5 | awk '{print "  " $9 " - " $5}' >> "$LOG_FILE"
+
+log ""
+log "Ubicación de backups: $BACKUP_DIR"
+log "Log completo: $LOG_FILE"
+log "======================================================================"
+
+# ====================================================================
+# OPCIONAL: ENVIAR NOTIFICACIÓN POR EMAIL
+# ====================================================================
+
+# Descomentar si quieres recibir email al completar backup
+# echo "Backup MinERP completado el $DATE" | mail -s "Backup MinERP Exitoso" tu-email@ejemplo.com
+
+# ====================================================================
+# OPCIONAL: SUBIR A ALMACENAMIENTO EXTERNO
+# ====================================================================
+
+# Ejemplo: Subir a Google Drive, Dropbox, S3, etc.
+# rclone copy "$BACKUP_DIR" remote:minerp-backups
+
+exit 0

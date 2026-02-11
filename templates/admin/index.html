@@ -1,0 +1,518 @@
+{% extends "unfold/layouts/base.html" %}
+{% load i18n static %}
+
+{% block extrahead %}
+{{ block.super }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+    .dashboard-container {
+        padding: 30px;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+    .dashboard-header {
+        margin-bottom: 30px;
+    }
+    .dashboard-header h1 {
+        font-size: 32px;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 8px;
+    }
+    .dashboard-header p {
+        color: #6b7280;
+        font-size: 16px;
+    }
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    .kpi-card {
+        background: linear-gradient(135deg, #ffffff 0%, #f9fafb 100%);
+        border: 2px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 24px;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    .kpi-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, #a855f7 0%, #9333ea 100%);
+    }
+    .kpi-card:hover {
+        border-color: #a855f7;
+        box-shadow: 0 8px 24px rgba(168, 85, 247, 0.15);
+        transform: translateY(-2px);
+    }
+    .kpi-card h3 {
+        font-size: 14px;
+        font-weight: 600;
+        color: #6b7280;
+        margin-bottom: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .kpi-card .kpi-value {
+        font-size: 42px;
+        font-weight: 700;
+        color: #a855f7;
+        line-height: 1;
+    }
+    .kpi-card .kpi-icon {
+        position: absolute;
+        right: 20px;
+        top: 20px;
+        font-size: 48px;
+        opacity: 0.15;
+    }
+    .charts-section {
+        margin-bottom: 30px;
+    }
+    .chart-card {
+        background: white;
+        border: 2px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .chart-card h2 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .activity-section {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 20px;
+    }
+    .activity-card {
+        background: white;
+        border: 2px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .activity-card h2 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .activity-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .activity-item {
+        padding: 12px 0;
+        border-bottom: 1px solid #f3f4f6;
+        display: flex;
+        align-items: start;
+        gap: 12px;
+    }
+    .activity-item:last-child {
+        border-bottom: none;
+    }
+    .activity-icon {
+        flex-shrink: 0;
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+    }
+    .activity-content {
+        flex: 1;
+    }
+    .activity-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 4px;
+    }
+    .activity-meta {
+        font-size: 13px;
+        color: #6b7280;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: #9ca3af;
+    }
+    .empty-state-icon {
+        font-size: 64px;
+        margin-bottom: 16px;
+        opacity: 0.3;
+    }
+    .alerts-payment-section {
+        margin-bottom: 30px;
+    }
+    .alert-item {
+        border-left: 4px solid #ffc107;
+        padding: 15px;
+        margin-bottom: 10px;
+        background: white;
+        border-radius: 4px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .alert-item.urgencia-0,
+    .alert-item.urgencia-1 {
+        border-left-color: #dc3545;
+    }
+    .alert-item.urgencia-2,
+    .alert-item.urgencia-3 {
+        border-left-color: #ffc107;
+    }
+    .alert-item.urgencia-4,
+    .alert-item.urgencia-5 {
+        border-left-color: #28a745;
+    }
+    .alert-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    .alert-header strong {
+        font-size: 16px;
+        color: #1f2937;
+    }
+    .alert-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #e5e7eb;
+        color: #374151;
+    }
+    .alert-body {
+        margin-bottom: 12px;
+        color: #6b7280;
+        font-size: 14px;
+    }
+    .alert-body p {
+        margin: 4px 0;
+    }
+    .btn-primary {
+        display: inline-block;
+        padding: 8px 16px;
+        background: #a855f7;
+        color: white;
+        border-radius: 4px;
+        text-decoration: none;
+        font-weight: 500;
+        font-size: 14px;
+        transition: background 0.2s;
+    }
+    .btn-primary:hover {
+        background: #9333ea;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <!-- Mensajes Django (success, warning, error, info) -->
+    {% if messages %}
+        <div style="padding: 0 30px; margin-bottom: 20px;">
+            {% for message in messages %}
+                <div class="messagelist" style="margin-bottom: 12px;">
+                    <div class="{% if message.tags %}{{ message.tags }}{% endif %}" style="
+                        padding: 14px 18px;
+                        border-radius: 8px;
+                        font-size: 14px;
+                        font-weight: 500;
+                        {% if 'success' in message.tags %}
+                            background-color: #d4edda;
+                            color: #155724;
+                            border-left: 4px solid #28a745;
+                        {% elif 'error' in message.tags %}
+                            background-color: #f8d7da;
+                            color: #721c24;
+                            border-left: 4px solid #dc3545;
+                        {% elif 'warning' in message.tags %}
+                            background-color: #fff3cd;
+                            color: #856404;
+                            border-left: 4px solid #ffc107;
+                        {% else %}
+                            background-color: #d1ecf1;
+                            color: #0c5460;
+                            border-left: 4px solid #17a2b8;
+                        {% endif %}
+                    ">
+                        {{ message }}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+<div class="dashboard-container">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <h1>{% trans "Dashboard Ejecutivo" %}</h1>
+        <p>{{ mes_actual_nombre }} · {% trans "Resumen general del sistema" %}</p>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <span class="kpi-icon">👷</span>
+            <h3>{% trans "Trabajadores Activos" %}</h3>
+            <div class="kpi-value">{{ kpi_trabajadores_activos|default:0 }}</div>
+        </div>
+
+        <div class="kpi-card">
+            <span class="kpi-icon">👥</span>
+            <h3>{% trans "Socios Activos" %}</h3>
+            <div class="kpi-value">{{ kpi_socios_activos|default:0 }}</div>
+        </div>
+
+        <div class="kpi-card">
+            <span class="kpi-icon">📊</span>
+            <h3>{% trans "Operaciones del Mes" %}</h3>
+            <div class="kpi-value">{{ kpi_operaciones_mes|default:0 }}</div>
+        </div>
+
+        <div class="kpi-card">
+            <span class="kpi-icon">🔔</span>
+            <h3>{% trans "Alertas Pendientes" %}</h3>
+            <div class="kpi-value">{{ kpi_alertas_pendientes|default:0 }}</div>
+        </div>
+
+        <div class="kpi-card">
+            <span class="kpi-icon">💰</span>
+            <h3>{% trans "Pagos Próximos (5 días)" %}</h3>
+            <div class="kpi-value">{{ kpi_pagos_pendientes|default:0 }}</div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-section">
+        <div class="chart-card">
+            <h2>
+                <span>📈</span>
+                {% trans "Producción Mensual - Últimos 6 Meses" %}
+            </h2>
+            <canvas id="produccionChart" height="80"></canvas>
+        </div>
+    </div>
+
+    <!-- Payment Alerts Section -->
+    {% if trabajadores_proximos_pago %}
+    <div class="alerts-payment-section">
+        <div class="chart-card">
+            <h2>
+                <span>⚠️</span>
+                {% trans "Trabajadores Próximos a Pago" %} ({{ kpi_pagos_pendientes }})
+            </h2>
+
+            <div class="alert-list">
+                {% for item in trabajadores_proximos_pago %}
+                <div class="alert-item urgencia-{{ item.dias_faltantes }}">
+                    <div class="alert-header">
+                        <strong>{{ item.trabajador.nombre_completo }}</strong>
+                        <span class="alert-badge">
+                            {{ item.dias_faltantes }} día{% if item.dias_faltantes != 1 %}s{% endif %}
+                        </span>
+                    </div>
+                    <div class="alert-body">
+                        <p>📅 <strong>Fecha de pago:</strong> {{ item.fecha_pago|date:"d/m/Y" }}</p>
+                        <p>👷 <strong>Cargo:</strong> {{ item.trabajador.cargo_actual.nombre }}</p>
+                        <p>💵 <strong>Régimen:</strong> {{ item.trabajador.regimen_actual.nombre }}</p>
+                    </div>
+                    <div class="alert-actions">
+                        <a href="{{ item.url_crear_periodo }}" class="btn-primary">
+                            ➕ Crear Periodo Pagado
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Activity Section -->
+    <div class="activity-section">
+        <!-- Últimas Operaciones -->
+        <div class="activity-card">
+            <h2>
+                <span>⛏️</span>
+                {% trans "Últimas Operaciones" %}
+            </h2>
+            {% if ultimas_operaciones %}
+            <ul class="activity-list">
+                {% for op in ultimas_operaciones %}
+                <li class="activity-item">
+                    <div class="activity-icon">⛏️</div>
+                    <div class="activity-content">
+                        <div class="activity-title">
+                            {{ op.frente_trabajo.nombre }} - {{ op.turno }}
+                        </div>
+                        <div class="activity-meta">
+                            {{ op.cuadrilla.nombre }} · {{ op.fecha|date:"d/m/Y" }} ·
+                            {{ op.toneladas_mineral|floatformat:1 }}t mineral
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">📭</div>
+                <p>{% trans "No hay operaciones recientes" %}</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Últimas Alertas -->
+        <div class="activity-card">
+            <h2>
+                <span>🔔</span>
+                {% trans "Alertas Recientes" %}
+            </h2>
+            {% if ultimas_alertas %}
+            <ul class="activity-list">
+                {% for alerta in ultimas_alertas %}
+                <li class="activity-item">
+                    <div class="activity-icon">🔔</div>
+                    <div class="activity-content">
+                        <div class="activity-title">
+                            {{ alerta.get_tipo_display }} - {{ alerta.get_prioridad_display }}
+                        </div>
+                        <div class="activity-meta">
+                            {{ alerta.descripcion|truncatewords:10 }} ·
+                            {{ alerta.fecha_creacion|date:"d/m/Y H:i" }}
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">✅</div>
+                <p>{% trans "No hay alertas pendientes" %}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Datos de producción mensual
+    const produccionData = {{ produccion_mensual_data|safe }};
+
+    if (produccionData && produccionData.length > 0) {
+        const ctx = document.getElementById('produccionChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: produccionData.map(d => d.mes),
+                datasets: [
+                    {
+                        label: 'Mineral (t)',
+                        data: produccionData.map(d => d.mineral),
+                        backgroundColor: 'rgba(168, 85, 247, 0.8)',
+                        borderColor: 'rgba(168, 85, 247, 1)',
+                        borderWidth: 2,
+                        borderRadius: 6,
+                    },
+                    {
+                        label: 'Desmonte (t)',
+                        data: produccionData.map(d => d.desmonte),
+                        backgroundColor: 'rgba(156, 163, 175, 0.6)',
+                        borderColor: 'rgba(156, 163, 175, 1)',
+                        borderWidth: 2,
+                        borderRadius: 6,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            font: {
+                                size: 13,
+                                weight: '600'
+                            },
+                            padding: 16,
+                            usePointStyle: true,
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(31, 41, 55, 0.95)',
+                        padding: 12,
+                        titleFont: {
+                            size: 14,
+                            weight: '600'
+                        },
+                        bodyFont: {
+                            size: 13
+                        },
+                        borderColor: 'rgba(168, 85, 247, 0.3)',
+                        borderWidth: 1,
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' +
+                                       context.parsed.y.toFixed(1) + ' t';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(229, 231, 235, 0.8)'
+                        },
+                        ticks: {
+                            font: {
+                                size: 12
+                            },
+                            callback: function(value) {
+                                return value.toFixed(0) + ' t';
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            font: {
+                                size: 12,
+                                weight: '500'
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

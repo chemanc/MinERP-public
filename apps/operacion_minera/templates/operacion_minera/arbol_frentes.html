@@ -1,0 +1,465 @@
+{% extends "admin/base_site.html" %}
+
+{% block title %}Árbol de Frentes - MinERP{% endblock %}
+
+{% block extrastyle %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jstree/3.3.16/themes/default/style.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<style>
+    .arbol-container {
+        padding: 20px;
+    }
+
+    .arbol-header {
+        margin-bottom: 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .arbol-title {
+        font-size: 24px;
+        font-weight: bold;
+        color: #333;
+    }
+
+    .arbol-controls {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+    }
+
+    .btn-arbol {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        background: #417690;
+        color: white;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background 0.3s;
+    }
+
+    .btn-arbol:hover {
+        background: #335a6f;
+    }
+
+    .btn-arbol.secondary {
+        background: #6c757d;
+    }
+
+    .btn-arbol.secondary:hover {
+        background: #5a6268;
+    }
+
+    .content-wrapper {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 20px;
+    }
+
+    .arbol-panel {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        min-height: 600px;
+    }
+
+    .info-panel {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .info-section {
+        margin-bottom: 25px;
+    }
+
+    .info-section-title {
+        font-size: 16px;
+        font-weight: bold;
+        color: #417690;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #eee;
+    }
+
+    .legend-items {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px;
+        background: #f8f9fa;
+        border-radius: 4px;
+    }
+
+    .legend-icon {
+        width: 24px;
+        text-align: center;
+        color: #417690;
+    }
+
+    .stats-grid {
+        display: grid;
+        gap: 15px;
+    }
+
+    .stat-card {
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 4px;
+        border-left: 4px solid #417690;
+    }
+
+    .stat-label {
+        font-size: 12px;
+        color: #666;
+        margin-bottom: 5px;
+    }
+
+    .stat-value {
+        font-size: 24px;
+        font-weight: bold;
+        color: #333;
+    }
+
+    #jstree {
+        font-size: 14px;
+    }
+
+    .jstree-default .jstree-clicked {
+        background: #417690 !important;
+        border-color: #417690 !important;
+    }
+
+    .jstree-default .jstree-hovered {
+        background: #e8f4f8 !important;
+        border-color: #417690 !important;
+    }
+
+    .jstree-anchor {
+        padding: 4px 8px !important;
+    }
+
+    .estado-badge {
+        display: inline-block;
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-size: 11px;
+        font-weight: bold;
+        margin-left: 8px;
+    }
+
+    .estado-activo {
+        background: #28a745;
+        color: white;
+    }
+
+    .estado-inactivo {
+        background: #6c757d;
+        color: white;
+    }
+
+    .estado-desarrollo {
+        background: #ffc107;
+        color: #333;
+    }
+
+    .estado-agotado {
+        background: #dc3545;
+        color: white;
+    }
+
+    .search-box {
+        margin-bottom: 20px;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 14px;
+    }
+
+    .search-input:focus {
+        outline: none;
+        border-color: #417690;
+        box-shadow: 0 0 0 3px rgba(65, 118, 144, 0.1);
+    }
+
+    .tree-actions {
+        margin-bottom: 15px;
+        display: flex;
+        gap: 10px;
+    }
+
+    .tree-action-btn {
+        padding: 6px 12px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        background: white;
+        cursor: pointer;
+        font-size: 13px;
+        transition: all 0.3s;
+    }
+
+    .tree-action-btn:hover {
+        background: #f8f9fa;
+        border-color: #417690;
+        color: #417690;
+    }
+
+    @media (max-width: 1200px) {
+        .content-wrapper {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extrahead %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jstree/3.3.16/jstree.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="arbol-container">
+    <div class="arbol-header">
+        <div>
+            <div class="arbol-title">Árbol Jerárquico de Frentes de Trabajo</div>
+            <p style="color: #666; margin-top: 8px;">
+                Estructura completa: Labor → Frentes → Sub-frentes
+            </p>
+        </div>
+        <div class="arbol-controls">
+            <button class="btn-arbol secondary" onclick="window.location.href='{% url 'operacion_minera:dashboard_frentes' %}'">
+                Dashboard Frentes
+            </button>
+            <button class="btn-arbol secondary" onclick="window.location.href='{% url 'operacion_minera:dashboard' %}'">
+                Volver a Dashboard
+            </button>
+        </div>
+    </div>
+
+    <div class="content-wrapper">
+        <!-- Panel del Árbol -->
+        <div class="arbol-panel">
+            <div class="search-box">
+                <input type="text" id="searchTree" class="search-input" placeholder="🔍 Buscar frente, labor o veta...">
+            </div>
+
+            <div class="tree-actions">
+                <button class="tree-action-btn" onclick="expandirTodo()">
+                    <i class="fas fa-plus-circle"></i> Expandir Todo
+                </button>
+                <button class="tree-action-btn" onclick="contraerTodo()">
+                    <i class="fas fa-minus-circle"></i> Contraer Todo
+                </button>
+                <button class="tree-action-btn" onclick="recargarArbol()">
+                    <i class="fas fa-sync-alt"></i> Recargar
+                </button>
+            </div>
+
+            <div id="jstree"></div>
+        </div>
+
+        <!-- Panel de Información -->
+        <div class="info-panel">
+            <!-- Estadísticas -->
+            <div class="info-section">
+                <div class="info-section-title">
+                    <i class="fas fa-chart-bar"></i> Estadísticas
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Labores</div>
+                        <div class="stat-value">{{ labores.count }}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Frentes Activos</div>
+                        <div class="stat-value">
+                            {% with total_frentes_activos=labores|length %}
+                                {% for labor in labores %}
+                                    {% if forloop.first %}
+                                        {{ labor.frentes.all|length }}
+                                    {% endif %}
+                                {% endfor %}
+                            {% endwith %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Leyenda de Iconos -->
+            <div class="info-section">
+                <div class="info-section-title">
+                    <i class="fas fa-icons"></i> Tipos de Frente
+                </div>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <div class="legend-icon"><i class="fas fa-arrows-alt-h"></i></div>
+                        <span><strong>Galería:</strong> Túnel horizontal</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon"><i class="fas fa-arrows-alt-v"></i></div>
+                        <span><strong>Chimenea:</strong> Túnel vertical</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon"><i class="fas fa-times"></i></div>
+                        <span><strong>Crucero:</strong> Intersección</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon"><i class="fas fa-level-up-alt"></i></div>
+                        <span><strong>Rampa:</strong> Acceso inclinado</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon"><i class="fas fa-arrow-down"></i></div>
+                        <span><strong>Pique:</strong> Pozo vertical</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon"><i class="fas fa-cube"></i></div>
+                        <span><strong>Tajo:</strong> Zona de explotación</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Leyenda de Estados -->
+            <div class="info-section">
+                <div class="info-section-title">
+                    <i class="fas fa-traffic-light"></i> Estados
+                </div>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <span class="estado-badge estado-activo">ACTIVO</span>
+                        <span>En operación</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="estado-badge estado-desarrollo">EN DESARROLLO</span>
+                        <span>En construcción</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="estado-badge estado-inactivo">INACTIVO</span>
+                        <span>Temporalmente pausado</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="estado-badge estado-agotado">AGOTADO</span>
+                        <span>Sin recursos</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ayuda -->
+            <div class="info-section">
+                <div class="info-section-title">
+                    <i class="fas fa-question-circle"></i> Ayuda
+                </div>
+                <div style="color: #666; font-size: 13px; line-height: 1.6;">
+                    <p><strong>Interacción:</strong></p>
+                    <ul style="padding-left: 20px; margin: 10px 0;">
+                        <li>Haz clic en un nodo para ver sus detalles</li>
+                        <li>Usa los botones + / - para expandir/contraer</li>
+                        <li>El buscador filtra en tiempo real</li>
+                        <li>Los colores indican el estado actual</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let treeInstance = null;
+
+function expandirTodo() {
+    if (treeInstance) {
+        treeInstance.open_all();
+    }
+}
+
+function contraerTodo() {
+    if (treeInstance) {
+        treeInstance.close_all();
+    }
+}
+
+function recargarArbol() {
+    if (treeInstance) {
+        treeInstance.refresh();
+    }
+}
+
+$(document).ready(function() {
+    // Inicializar JSTree
+    $('#jstree').jstree({
+        'core': {
+            'data': {
+                'url': '{% url "operacion_minera:api_arbol_frentes" %}',
+                'dataType': 'json'
+            },
+            'themes': {
+                'name': 'default',
+                'responsive': true,
+                'dots': true,
+                'icons': true
+            },
+            'check_callback': true
+        },
+        'plugins': ['search', 'types', 'wholerow'],
+        'search': {
+            'case_insensitive': true,
+            'show_only_matches': true,
+            'show_only_matches_children': true
+        },
+        'types': {
+            'default': {
+                'icon': 'fas fa-folder'
+            }
+        }
+    });
+
+    // Guardar instancia
+    treeInstance = $('#jstree').jstree(true);
+
+    // Búsqueda en tiempo real
+    let searchTimeout = false;
+    $('#searchTree').on('keyup', function() {
+        if (searchTimeout) {
+            clearTimeout(searchTimeout);
+        }
+        searchTimeout = setTimeout(function() {
+            const searchValue = $('#searchTree').val();
+            $('#jstree').jstree(true).search(searchValue);
+        }, 250);
+    });
+
+    // Evento al seleccionar un nodo
+    $('#jstree').on('select_node.jstree', function(e, data) {
+        if (data.node.a_attr && data.node.a_attr.href) {
+            // Abrir en la misma ventana
+            window.location.href = data.node.a_attr.href;
+        }
+    });
+
+    // Evento cuando termina de cargar
+    $('#jstree').on('loaded.jstree', function() {
+        console.log('Árbol jerárquico cargado correctamente');
+    });
+
+    // Evento de error
+    $('#jstree').on('load_node.jstree', function(e, data) {
+        if (data.status === false) {
+            alert('Error al cargar el árbol de frentes');
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,3 @@
+"""
+Apps del sistema MinERP
+"""
